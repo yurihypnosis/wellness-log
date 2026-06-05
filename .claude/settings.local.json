@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(rm -rf frontend)",
+      "Bash(npx create-next-app@latest frontend --typescript --tailwind --eslint --app --src-dir --no-turbopack --import-alias \"@/*\" --use-npm)",
+      "Bash(docker compose:*)",
+      "Bash(psql --version)",
+      "Bash(brew services:*)",
+      "Bash(pg_isready)",
+      "Bash(psql:*)",
+      "Bash(grep -v '^$')",
+      "Bash(PGPASSWORD=\"\" psql:*)",
+      "Read(//private/tmp/**)",
+      "Bash(pg_isready -h /tmp)",
+      "Bash(sudo -u postgres psql -c \"SELECT current_user\")",
+      "Bash(/usr/bin/psql -U postgres -c \"SELECT current_user\")",
+      "Bash(docker info:*)",
+      "Bash(break)",
+      "Bash(docker exec:*)",
+      "Bash(PGHOST=localhost PGPORT=5433 POSTGRES_USER=postgres POSTGRES_PASSWORD=postgres POSTGRES_DB=wellness npm run dev)",
+      "Bash(curl -s http://localhost:3000/health)",
+      "Bash(PORT=3001 npm run dev)",
+      "Bash(curl -s http://localhost:3001)",
+      "Bash(curl -s -X POST http://localhost:3000/api/logs -H 'Content-Type: application/json' -d '{\"health\": 6, \"emotion\": 4, \"memo\": \"少し頭痛あり、睡眠不足気味\"}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s http://localhost:3000/api/logs)",
+      "Bash(python3 -mjson.tool)",
+      "Bash(curl -s -X POST http://localhost:3000/api/logs -H 'Content-Type: application/json' -d '{\"health\": 3, \"emotion\": 5, \"logged_at\": \"2026-06-05\"}')",
+      "Bash(curl -s -X POST http://localhost:3000/api/logs -H 'Content-Type: application/json' -d '{\"health\": 2, \"emotion\": 1, \"logged_at\": \"2026-06-04\"}')",
+      "Bash(curl -s -X DELETE http://localhost:3000/api/logs/2)",
+      "Bash(curl -s -X DELETE http://localhost:3000/api/logs/999)",
+      "Bash(git config *)",
+      "Bash(gh auth *)",
+      "Bash(rm -rf frontend/.git)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(grep -E 'node_modules|\\\\.env$|dist/|\\\\.next/')"
+    ]
+  }
+}
