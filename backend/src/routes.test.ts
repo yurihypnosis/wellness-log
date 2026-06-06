@@ -38,6 +38,17 @@ describe("GET /api/logs", () => {
     expect(res.body).toEqual([sampleLog]);
   });
 
+  it("perPageで負の数を指定した場合は、デフォルトの100を返す", async () => {
+    query.mockResolvedValue({rows: []});
+
+    const res = await request(app).get("/api/logs?perPage=-5");
+
+    const [, values] = query.mock.calls[0];
+    expect(values).toEqual([100, 0]);
+    expect(res.status).toBe(200);
+
+  });
+
   it("page/perPage から正しい LIMIT/OFFSET をパラメータで渡す（インジェクション安全）", async () => {
     query.mockResolvedValueOnce({ rows: [] });
 
@@ -177,3 +188,4 @@ describe("DELETE /api/logs/:id", () => {
     expect(res.status).toBe(404);
   });
 });
+

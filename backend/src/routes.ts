@@ -30,9 +30,14 @@ router.get("/logs", handle(async (req: Request, res: Response) => {
   const conditions: string[] = [];
   const values: unknown[] = [];
 
-  const page = Math.max(1, Math.floor(Number(req.query.page))) || 1;
-  const perPage = Math.min(100, Math.floor(Number(req.query.perPage))) || 100;
-  const offset = (page - 1) * perPage;
+  
+
+  const pageN    = Math.floor(Number(req.query.page));
+  const perPageN = Math.floor(Number(req.query.perPage));
+
+  const page    = pageN    >= 1 ? pageN    : 1;
+  const perPage = perPageN >= 1 ? Math.min(100, perPageN) : 100;
+  const offset  = (page - 1) * perPage;
 
   const param = (v: unknown) => `$${values.push(v)}`;
 
