@@ -30,8 +30,6 @@ router.get("/logs", handle(async (req: Request, res: Response) => {
   const conditions: string[] = [];
   const values: unknown[] = [];
 
-  
-
   const pageN    = Math.floor(Number(req.query.page));
   const perPageN = Math.floor(Number(req.query.perPage));
 
@@ -46,10 +44,23 @@ router.get("/logs", handle(async (req: Request, res: Response) => {
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const sql = `SELECT * FROM wellness_logs ${where} ORDER BY logged_at DESC LIMIT ${param(perPage)} OFFSET ${param(offset)}`
-
+  const sql = `SELECT *, COUNT(*) OVER() AS total_count FROM wellness_logs ${where} ORDER BY logged_at DESC LIMIT ${param(perPage)} OFFSET ${param(offset)}`
+  
   const { rows } = await pool.query(sql, values)
-  res.json(rows);
+  const total = rows.length > 0 ? Number(rows[0].total_count) : 0;
+  const totalPages = Math.ceil(total / perPage)
+
+  const data = rows.map(({total_count, ...item}) => item);
+
+  res.json({
+    data,
+    pagination: {
+      page,
+      perPage,
+      total,
+      totalPages,
+    }
+  })
 }));
 // 1件取得
 router.get("/logs/:id", handle(async (req: Request, res: Response) => {

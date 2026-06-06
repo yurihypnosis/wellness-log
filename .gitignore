@@ -29,3 +29,6 @@ npm-debug.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local task notes (not for review)
+docs/tasks/
