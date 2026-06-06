@@ -29,24 +29,33 @@ beforeEach(() => {
 });
 
 describe("GET /api/logs", () => {
-  it("200 を返し、取得した行をそのまま返す", async () => {
-    query.mockResolvedValueOnce({ rows: [sampleLog] });
+  it("200 を返し、{ data, pagination } 形式で返す", async () => {
+    // pg の COUNT(*) OVER() は bigint として文字列で返る。
+    const rowWithCount = { ...sampleLog, total_count: "1" };
+    query.mockResolvedValueOnce({ rows: [rowWithCount] });
 
     const res = await request(app).get("/api/logs");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([sampleLog]);
+    // data から total_count が除去されていること。
+    expect(res.body.data).toEqual([sampleLog]);
+    expect(res.body.pagination).toEqual({
+      page: 1,
+      perPage: 100,
+      total: 1,
+      totalPages: 1,
+    });
   });
 
-  it("perPageで負の数を指定した場合は、デフォルトの100を返す", async () => {
-    query.mockResolvedValue({rows: []});
+  it("perPage に負の数が来てもデフォルト 100 で DB に渡す（500 を防ぐ）", async () => {
+    query.mockResolvedValueOnce({ rows: [] });
 
     const res = await request(app).get("/api/logs?perPage=-5");
 
     const [, values] = query.mock.calls[0];
+    // LIMIT=100（デフォルト）, OFFSET=0 で渡っていること。
     expect(values).toEqual([100, 0]);
     expect(res.status).toBe(200);
-
   });
 
   it("page/perPage から正しい LIMIT/OFFSET をパラメータで渡す（インジェクション安全）", async () => {

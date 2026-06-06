@@ -7,3 +7,15 @@ export interface WellnessLog {
   created_at: string;
   updated_at: string;
 }
+
+export interface Pagination {
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedLogs {
+  data: WellnessLog[];
+  pagination: Pagination;
+}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { WellnessLog } from "@/lib/types";
+import type { WellnessLog, Pagination } from "@/lib/types";
+
+const PER_PAGE = 10;
 
 function healthColor(v: number): string {
   if (v <= 3) return "text-green-600 dark:text-green-400";
@@ -17,14 +19,20 @@ function emotionColor(v: number): string {
 
 export function LogList() {
   const [logs, setLogs] = useState<WellnessLog[]>([]);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/logs")
+    setLoading(true);
+    fetch(`/api/logs?page=${page}&perPage=${PER_PAGE}`)
       .then((r) => r.json())
-      .then(setLogs)
+      .then(({ data, pagination }) => {
+        setLogs(data);
+        setPagination(pagination);
+      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [page]);
 
   if (loading) {
     return (
@@ -43,6 +51,7 @@ export function LogList() {
   return (
     <section>
       <h2 className="text-lg font-semibold mb-4">記録一覧</h2>
+
       <div className="flex flex-col gap-3">
         {logs.map((log) => (
           <div
@@ -76,6 +85,28 @@ export function LogList() {
           </div>
         ))}
       </div>
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6">
+          <button
+            onClick={() => setPage((p) => p - 1)}
+            disabled={page === 1}
+            className="rounded-lg border border-foreground/20 px-4 py-2 text-sm disabled:opacity-30 hover:bg-foreground/5 transition-colors"
+          >
+            ← 前へ
+          </button>
+          <span className="text-sm text-foreground/50">
+            {page} / {pagination.totalPages}
+          </span>
+          <button
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page === pagination.totalPages}
+            className="rounded-lg border border-foreground/20 px-4 py-2 text-sm disabled:opacity-30 hover:bg-foreground/5 transition-colors"
+          >
+            次へ →
+          </button>
+        </div>
+      )}
     </section>
   );
 }
