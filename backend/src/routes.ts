@@ -1,13 +1,15 @@
 import { Router, Request, Response } from "express";
 import { pool } from "./db";
 import { createLogSchema, updateLogSchema } from "./schema";
+import { off } from "process";
 
 const router = Router();
 
 // 一覧取得
 router.get("/logs", async (req: Request, res: Response) => {
-  const { from, to } = req.query;
+  const { from, to, page: rawPage, perPage: rawPerPage } = req.query;
   const conditions: string[] = [];
+  const pagenation: string[] = [];
   const values: unknown[] = [];
 
   if (from) {
@@ -19,11 +21,20 @@ router.get("/logs", async (req: Request, res: Response) => {
     values.push(to);
   }
 
+  const page = Math.max(1, Math.floor(Number(req.query.page))) || 1;
+  const perPage = Math.min(100, Math.floor(Number(req.query.perPage))) || 100;
+  const offset = (page - 1) * perPage;
+
+  const param = (v: unknown) => `$${values.push(v)}`;
+
+  if(from) conditions.push(`logged_at >= ${param(from)}`);
+  if(to) conditions.push(`logged_at <= ${param(to)}`);
+
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-  const { rows } = await pool.query(
-    `SELECT * FROM wellness_logs ${where} ORDER BY logged_at DESC LIMIT 100`,
-    values
-  );
+
+  const sql = `SELECT * FROM wellness_logs ${where} ORDER BY logged_at DESC LIMIT ${param(perPage)} OFFSET ${param(offset)}`
+
+  const { rows } = await pool.query(sql, values)
   res.json(rows);
 });
 // 1件取得
