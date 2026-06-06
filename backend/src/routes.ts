@@ -1,25 +1,34 @@
 import { Router, Request, Response } from "express";
 import { pool } from "./db";
 import { createLogSchema, updateLogSchema } from "./schema";
-import { off } from "process";
 
 const router = Router();
 
-// 一覧取得
-router.get("/logs", async (req: Request, res: Response) => {
-  const { from, to, page: rawPage, perPage: rawPerPage } = req.query;
-  const conditions: string[] = [];
-  const pagenation: string[] = [];
-  const values: unknown[] = [];
+/**
+ * 非同期ハンドラの「想定外の例外」を一箇所で捕捉するラッパー。
+ * - 各ルートは正常系だけに集中でき、try-catch の重複が消える（書き忘れも起きない）。
+ * - 例外はサーバーログに全文を残し、クライアントには詳細を漏らさず 500 を返す。
+ * - 既に何か送信済みなら二重送信しない（headersSent ガード）。
+ * 意図的な 4xx（404/409 など）は throw ではなく res で返すので、ここでは触れない。
+ */
+const handle =
+  (fn: (req: Request, res: Response) => Promise<unknown>) =>
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      console.error(`[${req.method} ${req.originalUrl}]`, err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Internal Server Error" });
+      }
+    }
+  };
 
-  if (from) {
-    conditions.push(`logged_at >= $${conditions.length + 1}`);
-    values.push(from);
-  }
-  if (to) {
-    conditions.push(`logged_at <= $${conditions.length + 1}`);
-    values.push(to);
-  }
+// 一覧取得
+router.get("/logs", handle(async (req: Request, res: Response) => {
+  const { from, to } = req.query;
+  const conditions: string[] = [];
+  const values: unknown[] = [];
 
   const page = Math.max(1, Math.floor(Number(req.query.page))) || 1;
   const perPage = Math.min(100, Math.floor(Number(req.query.perPage))) || 100;
@@ -36,9 +45,9 @@ router.get("/logs", async (req: Request, res: Response) => {
 
   const { rows } = await pool.query(sql, values)
   res.json(rows);
-});
+}));
 // 1件取得
-router.get("/logs/:id", async (req: Request, res: Response) => {
+router.get("/logs/:id", handle(async (req: Request, res: Response) => {
   const { rows } = await pool.query(
     "SELECT * FROM wellness_logs WHERE id = $1",
     [req.params.id]
@@ -48,17 +57,17 @@ router.get("/logs/:id", async (req: Request, res: Response) => {
     return;
   }
   res.json(rows[0]);
-});
+}));
 
 // 作成
-router.post("/logs", async (req: Request, res: Response) => {
+router.post("/logs", handle(async (req: Request, res: Response) => {
   const parsed = createLogSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
     return;
   }
   const { logged_at, health, emotion, memo } = parsed.data;
-  
+
   const { rows: existing }= await pool.query(`SELECT * from wellness_logs where logged_at = COALESCE($1::date, CURRENT_DATE) limit 1`, [logged_at ?? null]);
   if(existing.length > 0){
     res.status(409).json({error: "この日付には既に記録があります"})
@@ -71,14 +80,10 @@ router.post("/logs", async (req: Request, res: Response) => {
     );
     res.status(201).json(rows[0]);
   }
-
-
-
-  
-});
+}));
 
 // 更新
-router.put("/logs/:id", async (req: Request, res: Response) => {
+router.put("/logs/:id", handle(async (req: Request, res: Response) => {
   const parsed = updateLogSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
@@ -107,10 +112,10 @@ router.put("/logs/:id", async (req: Request, res: Response) => {
     return;
   }
   res.json(rows[0]);
-});
+}));
 
 // 削除
-router.delete("/logs/:id", async (req: Request, res: Response) => {
+router.delete("/logs/:id", handle(async (req: Request, res: Response) => {
   const { rows } = await pool.query(
     "DELETE FROM wellness_logs WHERE id = $1 RETURNING *",
     [req.params.id]
@@ -120,7 +125,6 @@ router.delete("/logs/:id", async (req: Request, res: Response) => {
     return;
   }
   res.json(rows[0]);
-  return 
-});
+}));
 
 export default router;
